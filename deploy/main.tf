@@ -2,6 +2,7 @@ terraform {
   required_version = ">= 1.11"
   required_providers {
     azurerm = { source = "hashicorp/azurerm", version = "~> 4.0" }
+    azapi   = { source = "Azure/azapi", version = "~> 2.0" }
   }
 }
 
@@ -45,19 +46,40 @@ resource "azurerm_log_analytics_workspace" "this" {
   daily_quota_gb      = 0.1 # stays inside the free allowance
 }
 
-resource "azurerm_container_app_environment" "this" {
-  name                       = "gridarb-arena"
-  resource_group_name        = azurerm_resource_group.this.name
-  location                   = azurerm_resource_group.this.location
-  logs_destination           = "log-analytics"
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
+# azapi, because azurerm cannot set environmentMode yet. New subscriptions get an "Express" environment by default, and
+# that kind has no scheduled jobs. The Consumption profile is billed per second and costs nothing while idle.
+resource "azapi_resource" "environment" {
+  type      = "Microsoft.App/managedEnvironments@2026-07-01"
+  name      = "arena"
+  parent_id = azurerm_resource_group.this.id
+  location  = azurerm_resource_group.this.location
+
+  schema_validation_enabled = false
+  body = {
+    properties = {
+      environmentMode  = "WorkloadProfiles"
+      workloadProfiles = [{ name = "Consumption", workloadProfileType = "Consumption" }]
+      appLogsConfiguration = {
+        destination               = "log-analytics"
+        logAnalyticsConfiguration = { customerId = azurerm_log_analytics_workspace.this.workspace_id }
+      }
+    }
+  }
+  sensitive_body = {
+    properties = {
+      appLogsConfiguration = {
+        logAnalyticsConfiguration = { sharedKey = azurerm_log_analytics_workspace.this.primary_shared_key }
+      }
+    }
+  }
 }
 
 resource "azurerm_container_app_job" "daily" {
   name                         = "daily"
   resource_group_name          = azurerm_resource_group.this.name
   location                     = azurerm_resource_group.this.location
-  container_app_environment_id = azurerm_container_app_environment.this.id
+  container_app_environment_id = azapi_resource.environment.id
+  workload_profile_name        = "Consumption"
   replica_timeout_in_seconds   = 1800
   replica_retry_limit          = 1
 

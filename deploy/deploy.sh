@@ -14,8 +14,8 @@ terraform init -input=false
 terraform apply "$@"
 account=$(terraform output -raw storage)
 # shellcheck disable=SC2016  # $web is the literal name of the container
-upload() { az storage blob upload-batch --account-name "$account" --auth-mode key -d '$web' -s ../web --only-show-errors -o none "$@"; }
+upload() { az storage blob upload-batch --account-name "$account" --auth-mode key -d '$web' -s ../web --only-show-errors --no-progress -o none "$@"; }
 # Results that are already online win: the job on Azure owns them.
 upload --pattern 'data/*' --overwrite false --content-cache-control "public, max-age=60" || true
-for f in index.html style.css app.js 'fonts/*'; do upload --pattern "$f" --overwrite true --content-cache-control "public, max-age=300"; done
+for f in index.html style.css app.js game.js 'fonts/*'; do upload --pattern "$f" --overwrite true --content-cache-control "public, max-age=300"; done
 echo "Live at $(terraform output -raw url)"

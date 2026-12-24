@@ -1,0 +1,14 @@
+name: Arena forecast check
+on:
+  schedule: [{cron: "20 10 * * *"}]   # after the last morning run, summer and winter
+  workflow_dispatch:
+permissions: {}
+
+jobs:
+  tomorrow-is-forecast:   # a red run makes GitHub send an email
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          day=$(TZ=Europe/Berlin date -d tomorrow +%F)
+          curl -fsS --retry 3 "https://gridarb.z1.web.core.windows.net/data/forecasts/$day.json" -o f.json
+          jq -e --arg d "$day" '.day == $d and .mode == "live" and (.failed | length) == 0' f.json
