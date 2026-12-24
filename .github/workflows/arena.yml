@@ -48,4 +48,4 @@ jobs:
       - name: Forecast one real day in the container, with the limits it has on Azure and no internet access to the model hub
         run: >
           docker run --rm --cpus 4 --memory 8g --tmpfs /out:mode=1777 --entrypoint sh ghcr.io/soobhanu55/gridarb-arena:${{ github.sha }} -c
-          'time python -m arena.backtest /out --days 1 --workers 1 && python -c "import json; d = json.load(open(\"/out/data/summary.json\"))[\"days\"][0]; print(d); assert len(d[\"scores\"]) == 7"'
+          'python -m arena.backtest /out --days 1 --workers 1 && python -c "import json; d = json.load(open(\"/out/data/summary.json\"))[\"days\"][0]; print(d); assert len(d[\"scores\"]) == 7"'
