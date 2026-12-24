@@ -128,7 +128,11 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db   # experiment tracking at loc
 
 ## Power BI
 
-`powerbi/` exports the real results as a star schema (`scripts/export_powerbi.py`, tested; models, days, per-model per-day error and profit, the last 14 days of forecasts), with DAX measures (MAE, profit, percent of perfect foresight, rank by error versus rank by profit, days beating the naive baseline) and a build guide for a four-page report that makes the project's finding visible: the most accurate model is not the most profitable. A `.pbix` file cannot be generated outside Power BI Desktop, so the report is built from the guide in about 30 minutes; see [`powerbi/README.md`](powerbi/README.md).
+[`powerbi/GridArb.pbix`](powerbi/GridArb.pbix) is a two-page report on the results of this study: a star schema with DAX measures for error, profit, share of perfect foresight and both rankings. It shows the finding at a glance: four of the five neural networks forecast better than the naive baseline, and all five earned less.
+
+![Power BI report: forecast error, battery profit and both ranks for 12 models](docs/powerbi_1.jpg)
+
+The data comes from `scripts/export_powerbi.py` (tested). Data model, measures and the second page: [`powerbi/README.md`](powerbi/README.md).
 
 ## Warehouse (dbt + DuckDB)
 
