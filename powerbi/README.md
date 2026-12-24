@@ -1,7 +1,12 @@
 # Power BI report: GridArb model comparison
 
-I cannot produce a `.pbix` file (Power BI Desktop is a Windows GUI application), so this folder holds everything that goes into one: the data model as
-CSV files exported from the real results, the DAX measures, and a page-by-page build guide. Building it takes about 30 minutes in Power BI Desktop (free).
+[`GridArb.pbix`](GridArb.pbix) opens in Power BI Desktop (free, no account needed). It holds the data, so nothing has to be loaded. To refresh it, point the
+five queries at your own copy of `powerbi/data` (Transform data > Data source settings).
+
+![Page 1: forecast error, battery profit and both ranks for 12 models](../docs/powerbi_1.jpg)
+![Page 2: profit compared with the naive baseline](../docs/powerbi_2.jpg)
+
+The rest of this page describes the data model and measures behind it.
 
 ```bash
 python scripts/export_powerbi.py      # results.json + cached forecasts -> powerbi/data/*.csv (committed sample from the real run)
@@ -25,15 +30,14 @@ Relationships (all many-to-one, single direction): each fact's `model_key` to `d
 2. **Relationships**: Model view, drag the keys as above. Sort `dim_date[month_name]` by `month` and `weekday` by `weekday_number`.
 3. **Measures**: paste `measures.dax` into a new `_Measures` table (the file explains each one).
 4. **Pages**
-   - *Which model wins?* Clustered bar of `MAE EUR/MWh` by model next to a bar of `Profit EUR` by model, a table with `Rank By MAE`, `Rank By Profit`, `Rank Shift`, and a slicer on `dim_model[family]`. This is the page that shows the project's finding: the most accurate forecasters are not the most profitable.
-   - *Value over the naive baseline*: `Profit vs Naive EUR` by model with `Days Beating Naive` as a data label; a card for `Pct Of Perfect`.
-   - *Over time*: line chart of `Daily MAE` and `Profit EUR` by `dim_date[date]`, model as legend, a date range slicer, weekend shading via `is_weekend`.
-   - *One model up close*: a model slicer (single select), actual vs predicted from `fact_hourly_tail` (`Actual Price`, `Predicted Price` by `timestamp`), `Daily Bias` as a card.
-5. **Look**: no theme needed; use one hue for the baselines and one for the neural nets (`family` as legend) so the grouping reads at a glance.
+   - *Which model wins*: bars of `MAE EUR/MWh` and `Profit EUR` by model, a table with `Rank By MAE`, `Rank By Profit` and `Rank Shift`, and a filter on `dim_model[family]`.
+   - *Value over the baseline*: bars of `Profit vs Naive EUR`, and a table with `Pct Of Perfect` and `Days Beating Naive`.
+
+`measures.dax` has more measures than the two pages use, for example daily error over time and actual against predicted prices for the last 14 days.
 
 ## What the numbers say (from the committed sample)
 
-Random Forest has the lowest error (MAE 28.2 EUR/MWh) and the highest profit (95.1% of perfect foresight); the naive "same hour last week" baseline reaches 94.3% with an MAE of 41.1, and every neural model earns less than the naive baseline despite a better R2. The report is built to make that visible in one glance.
+Random Forest has the lowest error (MAE 28.2 EUR/MWh) and the highest profit (95.1% of perfect foresight); the naive "same hour last week" baseline reaches 94.3% with an MAE of 41.1, and every neural model earns less than the naive baseline although four of the five have a lower error. The report is built to make that visible in one glance.
 
 ## Limits
 
