@@ -65,6 +65,17 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db   # experiment tracking at loc
 
 `warehouse/` is an analytics-engineering layer over the star schema: staging views, three marts (a model leaderboard with both rankings and their gap, every model-day against the naive baseline, monthly profit) and 26 dbt tests on DuckDB, built in CI. Four of the tests check the numbers rather than the keys, and one of them found something real: a model can earn more than the perfect-foresight strategy on a single day, because the battery state of charge carries over between days, so only totals are bounded (details in [`warehouse/README.md`](warehouse/README.md)). The Prefect flow can run it as its last step (`with_warehouse=True`) and fails the run if a test fails.
 
+## PySpark feature step
+
+`src/features_spark.py` is a PySpark version of the lag, rolling and calendar features, partitioned by bidding zone, with the same 24-hour cutoff. Its tests
+match it against the pandas version value by value. Measured on one machine, pandas is faster at every size up to 7.9 million rows (4.5 s against 17.6 s), so
+the pipeline stays on pandas; numbers and method in [`docs/spark_benchmark.md`](docs/spark_benchmark.md).
+
+```bash
+pip install -r requirements-spark.txt      # needs Java 17 or 21
+pytest -q tests/test_features_spark.py
+```
+
 ## Orchestration (Prefect)
 
 `flows/gridarb_flow.py` runs the same pipeline as `scripts/precompute_results.py` as a **Prefect flow**: the SMARD data fetch is a task with retries and backoff,
