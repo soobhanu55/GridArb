@@ -1,10 +1,79 @@
-# GridArb: Electricity Price Forecasting + Battery Arbitrage
+# GridArb: can you out-trade the AI?
+
+Every morning, seven models forecast tomorrow's German power prices **before the auction closes**. Each one then plans a battery on its own forecast, and the real prices decide who earned the most. You can play against them.
+
+**Play and see the standings:** link follows with the first deployment
+
+![The game: plan a battery day on real prices](docs/arena.png)
+
+## Standings
+
+180 days (29 June to 25 December 2026), replayed with only the prices known on each morning. The live count starts with the first deployment; the site shows both.
+
+| | Model | Profit | Share of a perfect plan | Average error |
+|---|---|---|---|---|
+| 1 | **Chronos-2** (Amazon, pretrained, never trained on this market here) | **€97,403** | 92.5% | 29.6 €/MWh |
+| 2 | TimesFM 2.5 (Google, pretrained) | €96,234 | 91.4% | 32.0 |
+| 3 | XGBoost, retrained daily | €96,121 | 91.3% | 34.1 |
+| 4 | Random forest, retrained daily | €95,693 | 90.9% | 34.0 |
+| 5 | Linear regression, retrained daily | €95,525 | 90.7% | 33.1 |
+| 6 | Copy last week | €94,291 | 89.6% | 61.3 |
+| 7 | Copy yesterday | €89,390 | 84.9% | 41.9 |
+
+- **A pretrained model wins without any training on this market.** Chronos-2 earned €3,112 more than copying last week (95% interval €2,208 to €4,467, weekly block bootstrap) and €1,282 more than XGBoost (€326 to €2,204).
+- **Second place is a tie.** TimesFM and XGBoost are €113 apart, with an interval from −€692 to €762.
+- **Simple is hard to beat.** Copying last week has almost twice the error of the other models and still earns 89.6% of the maximum. A battery only needs to know which hours are cheap and which are expensive.
+
+## Enter your model
+
+One file in `arena/models/`, one function. It is picked up automatically.
+
+```python
+# arena/models/my_model.py
+NAME, KIND = "My model", "rule"          # or "machine learning", "pretrained AI"
+ABOUT = "Average of the last seven days."
+
+def forecast(history, slots):            # every price known that morning; the quarter hours to forecast
+    week = history[-7 * 96:]
+    by_time = week.groupby(week.index.time).mean()
+    return by_time.reindex(slots.time).to_numpy()
+```
+
+```bash
+pip install -r requirements-arena.txt
+python -m arena.backtest web --only my_model      # replays 180 days, real prices, no account needed
+python -m http.server --directory web             # see yourself on the board at localhost:8000
+```
+
+Then open a pull request. Ideas nobody has entered yet: wind and solar forecasts as inputs, a mix of the best models, a model that optimises profit instead of error.
+
+## How it works
+
+```
+SMARD prices ──> daily job ──────────────> results as JSON ──> static website
+                 (Azure Container Apps,     (Azure Storage,     (no framework, no build
+                  scale to zero)             public website)     step, no cookies)
+```
+
+- **No hindsight.** A model only receives prices up to the end of the previous delivery day. Tests replace all later prices and check that no forecast moves. On live days a forecast is saved once, before 12:00 in Berlin, and the job never overwrites it.
+- **The real product.** 15-minute prices on Berlin calendar days, including the 92 and 100 quarter-hour days when the clocks change.
+- **A battery that could exist.** 1 MW, 4 MWh, 90% round trip. It cannot charge and discharge at once, a rule that matters as soon as prices go negative.
+- **One failing model does not stop the others**, and a day with incomplete prices is skipped instead of guessed.
+- **Azure without keys or servers** (`deploy/`, Terraform): the job signs in with a managed identity, runs a few minutes a day and is sized to stay in the free monthly allowance.
+
+Not included: grid fees, taxes, battery wear and the effect of your own trades on the price. This is a forecasting contest, not trading advice. Prices: [Bundesnetzagentur | SMARD.de](https://www.smard.de), CC BY 4.0.
+
+---
+
+# The original study: 12 models on hourly prices
+
+The arena grew out of this comparison. It uses hourly prices, UTC days and weekly retraining, so its numbers are not comparable with the standings above.
 
 Real German day-ahead electricity prices, forecast with **12 models** (naive baseline, Holt-Winters, SARIMA, linear, Random Forest, XGBoost, MLP, 1D-CNN, LSTM, CNN-LSTM, Transformer), then traded through a linear-programming battery dispatch. Walk-forward validated end to end, every run tracked in **MLflow**, the best model explained with **SHAP**. Nothing mocked.
 
 ![Dashboard walkthrough](docs/demo_ui.gif)
 
-**Why now.** Since 1 October 2025 the European day-ahead auction clears in 15-minute products instead of hourly ones ([SDAC go-live notice](https://markt.apg.at/en/news-press/sdac-go-live-of-15-minute-market-time-unit-in-day-ahead-market-coupling-successful-as-of-september-30-2025/)), and battery operators in Germany bid against those prices. This project asks the question that decides whether a forecast is worth having: does a more accurate price forecast earn more with a battery? (Here it does not, reliably.) It still works on hourly prices, so 15-minute resolution is the first thing to change before real use.
+**Why now.** Since 1 October 2025 the European day-ahead auction clears in 15-minute products instead of hourly ones ([SDAC go-live notice](https://markt.apg.at/en/news-press/sdac-go-live-of-15-minute-market-time-unit-in-day-ahead-market-coupling-successful-as-of-september-30-2025/)), and battery operators in Germany bid against those prices. This project asks the question that decides whether a forecast is worth having: does a more accurate price forecast earn more with a battery? (Here it does not, reliably.) This study still works on hourly prices; the arena above uses the 15-minute ones.
 
 ```bash
 pip install -r requirements.txt

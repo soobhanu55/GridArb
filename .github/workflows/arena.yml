@@ -1,0 +1,47 @@
+name: Arena
+on:
+  push:
+    branches: [main, live-arena]
+  pull_request:
+permissions: {contents: read}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements-arena.txt}
+      # the pretrained models are not needed here: their packages are only imported when they forecast
+      - run: pip install pandas numpy scipy scikit-learn xgboost requests tzdata pytest
+      - run: pytest -q tests/test_arena.py
+      - run: node --test web/app.test.mjs
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: deploy}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive && terraform init -backend=false && terraform validate && terraform test
+      - run: shellcheck deploy.sh
+
+  image:
+    needs: [test, terraform]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: ghcr.io/soobhanu55/gridarb-arena:latest,ghcr.io/soobhanu55/gridarb-arena:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/soobhanu55/GridArb
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

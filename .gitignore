@@ -23,3 +23,8 @@ warehouse/gridarb.duckdb
 warehouse/target/
 warehouse/logs/
 warehouse/dbt_packages/
+
+# arena
+.venv-arena/
+deploy/.terraform/
+*.tfstate*

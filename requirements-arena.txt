@@ -1,0 +1,12 @@
+pandas>=2.2.2
+numpy>=2.0
+scipy>=1.13
+scikit-learn>=1.5
+xgboost>=2.0
+requests>=2.31
+tzdata
+torch>=2.7
+transformers>=5.0,<6
+chronos-forecasting>=2.0
+azure-storage-blob>=12.20
+azure-identity>=1.17

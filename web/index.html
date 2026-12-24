@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridArb Arena: can you out-trade the AI?</title>
+<meta name="description" content="Plan a battery on real German power prices and compare your profit with forecasting models. A public leaderboard, updated every day.">
+<meta property="og:title" content="Can you out-trade the AI?">
+<meta property="og:description" content="One battery, one day of real German power prices, and the models you have to beat.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2312263f'/><path d='M5 20 Q10 4 15 17 T27 10' fill='none' stroke='%23f47230' stroke-width='3.5' stroke-linecap='round'/></svg>">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#play">GridArb Arena</a>
+  <nav><a href="#standings">Standings</a><a href="#day">Inside a day</a><a href="#enter">Enter a model</a><a href="https://github.com/soobhanu55/GridArb">GitHub</a></nav>
+</header>
+<main>
+  <section id="play">
+    <h1>Can you <span style="white-space:nowrap">out-trade</span> the AI?</h1>
+    <p class="lead">You run a battery for one day. Buy power when it is cheap, sell it when it is expensive. The prices are real, from the German auction, and the models planned the same day without seeing the answer either.</p>
+    <div class="panel game" id="game" aria-live="polite"><p class="note">Loading a trading day…</p></div>
+  </section>
+
+  <section id="standings">
+    <h2 id="verdict">Standings</h2>
+    <p class="lead" id="verdict-text"></p>
+    <div class="controls" id="range"></div>
+    <div class="panel"><h3>Profit compared with copying last week’s prices</h3><p class="note">Running total in euros. Above zero means the model was worth having.</p><div class="legend" id="race-legend"></div><div class="chart" id="race"></div></div>
+    <div class="scroll"><table id="board"></table></div>
+    <p class="note" id="board-note"></p>
+  </section>
+
+  <section id="day">
+    <h2>Inside a day</h2>
+    <p class="lead">Pick a day and a model. The line shows what it expected, the bars show what its battery did about it.</p>
+    <div class="controls" id="day-controls"></div>
+    <div class="panel"><div class="day-head" id="day-head"></div><div class="legend" id="day-legend"></div><div class="chart" id="day-chart"></div></div>
+  </section>
+
+  <section id="enter">
+    <h2>Enter your own model</h2>
+    <p class="lead">A contestant is one Python file with one function. If it runs, it is on the board.</p>
+    <div class="enter">
+<pre><code># arena/models/my_model.py
+NAME, KIND = "My model", "rule"
+ABOUT = "Average of the last seven days."
+
+def forecast(history, slots):
+    week = history[-7 * 96:]
+    by_time = week.groupby(week.index.time).mean()
+    return by_time.reindex(slots.time).to_numpy()</code></pre>
+      <ol>
+        <li><strong>Write it.</strong> <code>history</code> holds every price known on the morning of the auction. Return one price per quarter hour.</li>
+        <li><strong>Replay it</strong> on the past days: <code>python -m arena.backtest web --only my_model</code></li>
+        <li><strong>Open a pull request.</strong> Once it is merged, your model forecasts every morning with the others.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="rules">
+    <h2>The rules</h2>
+    <dl>
+      <dt>Forecasts come first</dt><dd>On live days the forecast for tomorrow is saved before the auction closes at 12:00 in Berlin. The program has no way to replace a saved forecast.</dd>
+      <dt>Same battery for everyone</dt><dd>1 MW, 4 MWh, 10% of the energy lost on the way in and out. It starts every day empty, and energy left at the end is worth nothing.</dd>
+      <dt>Real prices decide</dt><dd>Each model plans on its own forecast and is paid the actual auction price. “Perfect” is the best plan possible with the real prices.</dd>
+      <dt>What is not included</dt><dd>Grid fees, taxes, battery wear and the effect of your own trades on the price. This is a forecasting contest, not trading advice.</dd>
+    </dl>
+  </section>
+</main>
+<footer><p>Prices: <a href="https://www.smard.de">Bundesnetzagentur | SMARD.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Code: <a href="https://github.com/soobhanu55/GridArb">GridArb</a> by Bhanu Prakash. No cookies, no tracking.</p><p id="updated"></p></footer>
+<div id="tip" role="status" hidden></div>
+</body>
+</html>
