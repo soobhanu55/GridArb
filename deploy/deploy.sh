@@ -13,6 +13,7 @@ for p in Microsoft.App Microsoft.Storage Microsoft.OperationalInsights; do az pr
 terraform init -input=false
 terraform apply "$@"
 account=$(terraform output -raw storage)
+# shellcheck disable=SC2016  # $web is the literal name of the container
 upload() { az storage blob upload-batch --account-name "$account" --auth-mode key -d '$web' -s ../web --only-show-errors -o none "$@"; }
 # Results that are already online win: the job on Azure owns them.
 upload --pattern 'data/*' --overwrite false --content-cache-control "public, max-age=60" || true
