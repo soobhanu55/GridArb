@@ -14,8 +14,11 @@ terraform init -input=false
 terraform apply "$@"
 account=$(terraform output -raw storage)
 # shellcheck disable=SC2016  # $web is the literal name of the container
-upload() { az storage blob upload-batch --account-name "$account" --auth-mode key -d '$web' -s ../web --only-show-errors -o none "$@"; }
-# Results that are already online win: the job on Azure owns them.
-upload --pattern 'data/*' --overwrite false --content-cache-control "public, max-age=60" || true
-for f in index.html style.css app.js 'fonts/*'; do upload --pattern "$f" --overwrite true --content-cache-control "public, max-age=300"; done
+upload() { az storage blob upload-batch --account-name "$account" --auth-mode key -d '$web' -s ../web --only-show-errors --no-progress -o none "$@"; }
+# The replayed days only fill an empty site. After that the job on Azure owns the results.
+# shellcheck disable=SC2016
+if [ "$(az storage blob exists --account-name "$account" --auth-mode key -c '$web' -n data/summary.json --query exists -o tsv)" != "true" ]; then
+  upload --pattern 'data/*' --content-cache-control "public, max-age=60"
+fi
+for f in index.html style.css app.js game.js 'fonts/*'; do upload --pattern "$f" --overwrite true --content-cache-control "public, max-age=300"; done
 echo "Live at $(terraform output -raw url)"

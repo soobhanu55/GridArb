@@ -2,7 +2,7 @@
 
 Every morning, seven models forecast tomorrow's German power prices **before the auction closes**. Each one then plans a battery on its own forecast, and the real prices decide who earned the most. You can play against them.
 
-**Play and see the standings:** link follows with the first deployment
+**[Play and see the standings](https://gridarb.z1.web.core.windows.net)**
 
 ![The game: plan a battery day on real prices](docs/arena.png)
 
