@@ -1,4 +1,4 @@
-"""Tests for the model families absorbed from ForecastNet / DemandLens."""
+"""Tests for the neural, Random Forest, Holt-Winters and wavelet models."""
 import numpy as np
 import pandas as pd
 import pytest

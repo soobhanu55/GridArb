@@ -72,7 +72,7 @@ def main() -> None:
         "that reversion. No instrument lets you enter at one day's auction price and exit at the next day's, so this P&L cannot be "
         "realised; a real version needs a tradable spread product, margin and execution rules. Two things the study does show: "
         "walk-forward selection costs little against the look-ahead run here (the spread is stationary whichever pair is picked), "
-        "and, unlike PairForge's original sector-ETF universe where nothing survived costs, a structurally coupled universe "
+        "and a structurally coupled universe "
         "makes the screen find a pair in every window.",
     ]
     out = ROOT / "docs" / "spread_study.md"
